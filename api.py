@@ -31,3 +31,26 @@ def tahmin(girdi: dict):
         raise HTTPException(status_code=422, detail=f"Geçersiz girdi: {hata}")
 
     return {"yuksek_karli": sonuc, "olasilik": float(olasilik)}
+
+@app.get("/bilgi")
+def bilgi():
+    import json
+
+    rapor = paket.get("rapor")
+    if rapor is not None:
+        rapor = json.loads(pd.DataFrame(rapor).to_json())
+
+    onem = {}
+    try:
+        adlar = model.named_steps["prep"].get_feature_names_out()
+        degerler = model.named_steps["clf"].feature_importances_
+        onem = {str(a): float(d) for a, d in zip(adlar, degerler)}
+    except (AttributeError, KeyError):
+        pass
+
+    return {
+        "sutunlar": list(sutunlar),
+        "dogruluk": float(paket.get("dogruluk") or 0),
+        "rapor": rapor,
+        "onem": onem,
+    }
